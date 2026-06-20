@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile — InfinitPic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script type="module" src="firebase.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #fafaf8;
+      --surface:  #ffffff;
+      --border:   #ebebeb;
+      --text-1:   #0a0a0a;
+      --text-2:   #525252;
+      --text-3:   #a3a3a3;
+      --gold:     #c8a96e;
+      --gold-dim: rgba(200,169,110,0.12);
+      --radius-md:12px;
+      --radius-lg:18px;
+      --shadow-sm:0 1px 3px rgba(0,0,0,0.05);
+      --shadow-md:0 4px 16px rgba(0,0,0,0.07);
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+    }
+
+    /* ─── Header ──────────────────────────────────────────────────────── */
+    .header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(250,250,248,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      height: 56px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .header-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; font-weight: 700;
+      color: var(--text-1); letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+    .header-logo span { color: var(--gold); }
+    .back-btn {
+      display: flex; align-items: center; gap: 6px;
+      color: var(--text-2); font-size: 13px; font-weight: 500;
+      cursor: pointer; background: none; border: none;
+      transition: color 0.15s;
+    }
+    .back-btn:hover { color: var(--text-1); }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    /* ─── Banner & Profile ────────────────────────────────────────────── */
+    .banner {
+      height: 200px;
+      background:
+        linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #1a1a1a 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .banner-pattern {
+      position: absolute; inset: 0;
+      background-image: url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&q=60&auto=format&fit=crop');
+      background-size: cover; background-position: center;
+      opacity: 0.2;
+    }
+    .banner-gradient {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 60%;
+      background: linear-gradient(to bottom, transparent, rgba(250,250,248,0.5));
+    }
+
+    .profile-section {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      margin-top: -44px;
+      margin-bottom: 12px;
+    }
+    .avatar {
+      width: 88px; height: 88px;
+      border-radius: 50%;
+      background: var(--gold-dim);
+      border: 4px solid var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 32px; font-weight: 700;
+      color: var(--gold);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .profile-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 26px; font-weight: 700;
+      color: var(--text-1); letter-spacing: -0.02em;
+      margin-bottom: 3px;
+    }
+    .profile-email { font-size: 13px; color: var(--text-3); margin-bottom: 10px; }
+    .profile-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 600;
+      color: var(--text-2); margin-bottom: 16px;
+    }
+
+    /* ─── Stats ────────────────────────────────────────────────────────── */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 12px;
+      text-align: center;
+    }
+    .stat-value {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px; font-weight: 700;
+      color: var(--text-1); line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-label { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* ─── Tabs ─────────────────────────────────────────────────────────── */
+    .tabs {
+      display: flex; gap: 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .tab {
+      padding: 10px 18px;
+      font-size: 13px; font-weight: 600;
+      color: var(--text-3);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.18s;
+      margin-bottom: -1px;
+    }
+    .tab:hover { color: var(--text-2); }
+    .tab.active {
+      color: var(--text-1);
+      border-bottom-color: var(--text-1);
+    }
+
+    /* ─── Account Details Panel ────────────────────────────────────────── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .detail-card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-card-title { font-size: 13.5px; font-weight: 700; color: var(--text-1); }
+    .detail-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--bg);
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-key { font-size: 13px; color: var(--text-3); }
+    .detail-val { font-size: 13px; font-weight: 500; color: var(--text-1); max-width: 240px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ─── Saved grid ───────────────────────────────────────────────────── */
+    .saved-masonry {
+      columns: 3; column-gap: 12px;
+    }
+    @media (max-width: 600px) { .saved-masonry { columns: 2; } }
+    @media (max-width: 380px) { .saved-masonry { columns: 1; } }
+
+    .saved-item {
+      break-inside: avoid;
+      margin-bottom: 12px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    .saved-item img {
+      width: 100%; display: block;
+      border-radius: var(--radius-lg);
+      transition: transform 0.3s;
+    }
+    .saved-item:hover img { transform: scale(1.02); }
+    .saved-item-overlay {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,0.35);
+      border-radius: var(--radius-lg);
+      opacity: 0;
+      transition: opacity 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .saved-item:hover .saved-item-overlay { opacity: 1; }
+    .overlay-btn {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.9);
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-1);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .overlay-btn:hover { transform: scale(1.1); background: #fff; }
+    .overlay-btn.danger:hover { background: #fef2f2; color: #dc2626; }
+
+    /* Danger zone */
+    .danger-zone {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .danger-text { font-size: 13px; color: #991b1b; font-weight: 500; }
+    .danger-sub  { font-size: 12px; color: #dc2626; margin-top: 2px; }
+    .danger-btn {
+      padding: 8px 16px;
+      border-radius: var(--radius-md);
+      background: #dc2626; color: #fff;
+      border: none; font-size: 12.5px; font-weight: 600;
+      font-family: 'Outfit', sans-serif;
+      cursor: pointer; transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .danger-btn:hover { background: #b91c1c; }
+
+    /* Loading spinner */
+    .spinner-wrap {
+      display: flex; align-items: center; justify-content: center;
+      padding: 60px 20px;
+    }
+    .spin {
+      width: 28px; height: 28px;
+      border: 2.5px solid var(--border);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Empty state */
+    .empty {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 60px 20px; text-align: center;
+    }
+    .empty-icon {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: var(--bg); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-3); margin-bottom: 14px;
+    }
+    .empty-title { font-size: 15px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+    .empty-sub { font-size: 13px; color: var(--text-3); margin-bottom: 16px; }
+    .go-feed-btn {
+      padding: 9px 20px;
+      border-radius: 99px;
+      background: var(--text-1); color: #fff;
+      border: none; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s;
+      font-family: 'Outfit', sans-serif;
+    }
+    .go-feed-btn:hover { background: #2a2a2a; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%); z-index: 999;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--text-1); color: #fff;
+      padding: 9px 16px; border-radius: 99px;
+      font-size: 12.5px; font-weight: 500;
+      display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    .toast.out { animation: toastOut 0.25s ease forwards; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastOut {
+      to { opacity: 0; transform: translateY(4px); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── Header ───────────────────────────────────────────────────────────── -->
+<header class="header">
+  <button class="back-btn" onclick="window.location.href='index.html'">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+    Back to Feed
+  </button>
+  <a class="header-logo" href="index.html">Infinit<span>Pic</span></a>
+  <div class="header-right">
+    <button style="padding:7px 14px; border-radius:99px; background:transparent; border:1px solid var(--border); font-size:12.5px; font-weight:600; color:var(--text-2); cursor:pointer; font-family:Outfit,sans-serif; transition:all .15s;" 
+      onmouseover="this.style.borderColor='#dc2626';this.style.color='#dc2626'"
+      onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-2)'"
+      onclick="logout()">Sign Out</button>
+  </div>
+</header>
+
+<!-- ─── Banner ───────────────────────────────────────────────────────────── -->
+<div class="banner">
+  <div class="banner-pattern"></div>
+  <div class="banner-gradient"></div>
+</div>
+
+<!-- ─── Profile Content ──────────────────────────────────────────────────── -->
+<div class="profile-section">
+  <!-- Avatar & Info -->
+  <div class="avatar-wrap">
+    <div class="avatar" id="avatar"><span id="avatarText">?</span></div>
+  </div>
+
+  <div class="profile-name" id="profileName">Loading…</div>
+  <div class="profile-email" id="profileEmail"></div>
+  <div class="profile-badge" id="profileBadge">
+    <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Loading…
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value" id="statSaved">—</div>
+      <div class="stat-label">Saved</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statDays">—</div>
+      <div class="stat-label">Days</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statMethod">—</div>
+      <div class="stat-label">Auth</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" id="tabAccount" onclick="switchTab('account')">Account</div>
+    <div class="tab" id="tabSaved" onclick="switchTab('saved')">Saved Posts</div>
+  </div>
+
+  <!-- ─── Account Panel ─────────────────────────────────────────────────── -->
+  <div class="panel active" id="panelAccount">
+    <div class="detail-card">
+      <div class="detail-card-header">
+        <div class="detail-card-title">Account Details</div>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Full Name</span>
+        <span class="detail-val" id="detailName">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Email</span>
+        <span class="detail-val" id="detailEmail">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Sign-in Method</span>
+        <span class="detail-val" id="detailMethod">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Member Since</span>
+        <span class="detail-val" id="detailDate">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Account ID</span>
+        <span class="detail-val" id="detailUid" style="font-size:11px;font-family:monospace">—</span>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px"></div>
+
+    <!-- Danger zone -->
+    <div class="danger-zone">
+      <div>
+        <div class="danger-text">Sign out of InfinitPic</div>
+        <div class="danger-sub">You can always sign back in anytime.</div>
+      </div>
+      <button class="danger-btn" onclick="logout()">Sign Out</button>
+    </div>
+    <div style="height:40px"></div>
+  </div>
+
+  <!-- ─── Saved Panel ───────────────────────────────────────────────────── -->
+  <div class="panel" id="panelSaved">
+    <div class="spinner-wrap" id="savedLoading">
+      <div class="spin"></div>
+    </div>
+    <div class="empty" id="savedEmpty" style="display:none">
+      <div class="empty-icon">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <div class="empty-title">Nothing saved yet</div>
+      <div class="empty-sub">Go explore the feed and save cards you love</div>
+      <button class="go-feed-btn" onclick="window.location.href='index.html'">Explore Feed</button>
+    </div>
+    <div class="saved-masonry" id="savedGrid"></div>
+    <div style="height:40px"></div>
+  </div>
+</div>
+
+<!-- ─── Toast ─────────────────────────────────────────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script type="module">
+  import { auth } from './firebase.js';
+  import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  let _user = null;
+
+  function showToast(msg, duration = 2800) {
+    const c = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    c.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 280);
+    }, duration);
+  }
+
+  onAuthStateChanged(auth, async user => {
+    if (!user) { window.location.href = 'login.html'; return; }
+    _user = user;
+    window._user = user;
+
+    const name   = user.displayName || user.email?.split('@')[0] || 'User';
+    const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2) || '?';
+    const isGoogle = user.providerData.some(p => p.providerId === 'google.com');
+    const created  = new Date(user.metadata.creationTime);
+    const days     = Math.floor((Date.now() - created) / 86400000);
+
+    // Avatar
+    if (user.photoURL) {
+      document.getElementById('avatar').innerHTML = `<img src="${user.photoURL}" alt="${name}">`;
+    } else {
+      document.getElementById('avatarText').textContent = initials;
+    }
+
+    document.getElementById('profileName').textContent = name;
+    document.getElementById('profileEmail').textContent = user.email;
+    document.getElementById('profileBadge').innerHTML = isGoogle
+      ? `<svg width="12" height="12" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg> Google Account`
+      : `<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg> Email Account`;
+
+    document.getElementById('statDays').textContent = days;
+    document.getElementById('statMethod').textContent = isGoogle ? 'Google' : 'Email';
+    document.getElementById('detailName').textContent = name;
+    document.getElementById('detailEmail').textContent = user.email;
+    document.getElementById('detailMethod').textContent = isGoogle ? 'Google Sign-In' : 'Email & Password';
+    document.getElementById('detailDate').textContent = created.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    document.getElementById('detailUid').textContent = user.uid;
+
+    // Fetch saved count
+    try {
+      const res  = await fetch(`/api/cloudinary/saved/${user.uid}`);
+      const data = await res.json();
+      document.getElementById('statSaved').textContent = data.success ? (data.images?.length || 0) : '—';
+    } catch { document.getElementById('statSaved').textContent = '—'; }
+  });
+
+  // ─── Tab switching ─────────────────────────────────────────────────────────
+  let savedLoaded = false;
+
+  window.switchTab = function(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`tab${tab.charAt(0).toUpperCase()+tab.slice(1)}`).classList.add('active');
+    document.getElementById(`panel${tab.charAt(0).toUpperCase()+tab.slice(1)}`).classList.add('active');
+    if (tab === 'saved' && !savedLoaded) loadSaved();
+  };
+
+  async function loadSaved() {
+    if (!_user) return;
+    savedLoaded = true;
+    const loading = document.getElementById('savedLoading');
+    const empty   = document.getElementById('savedEmpty');
+    const grid    = document.getElementById('savedGrid');
+    loading.style.display = 'flex';
+    empty.style.display   = 'none';
+    grid.innerHTML = '';
+
+    try {
+      const res  = await fetch(`/api/cloudinary/saved/${_user.uid}`);
+      const data = await res.json();
+      loading.style.display = 'none';
+
+      if (!data.success || !data.images?.length) {
+        empty.style.display = 'flex'; return;
+      }
+
+      document.getElementById('statSaved').textContent = data.images.length;
+
+      data.images.forEach(img => {
+        const div = document.createElement('div');
+        div.className = 'saved-item';
+        div.setAttribute('data-pub', img.cloudinaryPublicId);
+        div.innerHTML = `
+          <img src="${img.cloudinaryUrl}" alt="Saved" loading="lazy">
+          <div class="saved-item-overlay">
+            <button class="overlay-btn" title="Download" onclick="downloadImg('${img.cloudinaryUrl}', event)">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button class="overlay-btn danger" title="Remove" onclick="unsave('${img.cloudinaryPublicId}', this)">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>`;
+        grid.appendChild(div);
+      });
+    } catch {
+      loading.style.display = 'none';
+      empty.style.display = 'flex';
+    }
+  }
+
+  window.downloadImg = function(url, e) {
+    e.stopPropagation();
+    const a = document.createElement('a');
+    a.href = url; a.download = 'infinitpic.jpg';
+    a.target = '_blank';
+    a.click();
+    showToast('Downloading image…');
+  };
+
+  window.unsave = async function(publicId, btn) {
+    if (!_user) return;
+    const card = btn.closest('[data-pub]');
+    if (card) {
+      card.style.transition = 'opacity .3s, transform .3s';
+      card.style.opacity = '0'; card.style.transform = 'scale(0.88)';
+      setTimeout(() => {
+        card.remove();
+        if (!document.getElementById('savedGrid').children.length) {
+          document.getElementById('savedEmpty').style.display = 'flex';
+        }
+        const newCount = document.getElementById('savedGrid').children.length;
+        document.getElementById('statSaved').textContent = newCount;
+      }, 320);
+    }
+    showToast('Removed from collection');
+    fetch('/api/cloudinary/unsave', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: _user.uid, publicId })
+    }).catch(() => {});
+  };
+
+  window.logout = async function() {
+    const { signOut, getAuth } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    const { app } = await import('./firebase.js');
+    await signOut(getAuth(app));
+    window.location.href = 'login.html';
+  };
+</script>
+</body>
+</html>

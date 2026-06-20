@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InfinitPic — Visual Discovery Feed</title>
+  <meta name="description" content="Discover beautiful AI-generated quote cards for Social Media, WhatsApp, and Wallpapers.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script type="module" src="firebase.js"></script>
+
+  <style>
+    /* ─── CSS Variables & Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #fafaf8;
+      --surface:    #ffffff;
+      --border:     #ebebeb;
+      --border-2:   #d4d4d4;
+      --text-1:     #0a0a0a;
+      --text-2:     #525252;
+      --text-3:     #a3a3a3;
+      --accent:     #1a1a1a;
+      --accent-2:   #404040;
+      --gold:       #c8a96e;
+      --gold-light: #f5ead8;
+      --gold-dim:   rgba(200,169,110,0.15);
+      --radius-sm:  8px;
+      --radius-md:  14px;
+      --radius-lg:  20px;
+      --radius-xl:  28px;
+      --sidebar-w:  220px;
+      --header-h:   58px;
+      --catbar-h:   48px;
+      --shadow-sm:  0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md:  0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+      --shadow-lg:  0 12px 40px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+      --transition: 0.22s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Sidebar ────────────────────────────────────────────────────────── */
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0;
+      width: var(--sidebar-w);
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      z-index: 50;
+      overflow-y: auto;
+      transition: transform var(--transition);
+    }
+
+    .sidebar-logo {
+      padding: 22px 20px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-1);
+      letter-spacing: -0.02em;
+    }
+    .sidebar-logo-sub {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-3);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .sidebar-section {
+      padding: 12px 0;
+    }
+    .sidebar-section-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      padding: 0 20px;
+      margin-bottom: 4px;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      margin: 1px 8px;
+      border-radius: var(--radius-md);
+      color: var(--text-2);
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all var(--transition);
+      text-decoration: none;
+    }
+    .sidebar-item:hover {
+      background: var(--bg);
+      color: var(--text-1);
+    }
+    .sidebar-item.active {
+      background: var(--gold-dim);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .sidebar-item .icon {
+      width: 18px; height: 18px;
+      flex-shrink: 0;
+      opacity: 0.75;
+    }
+    .sidebar-item.active .icon { opacity: 1; }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 16px;
+    }
+
+    .sidebar-user {
+      margin-top: auto;
+      padding: 12px 16px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background var(--transition);
+      border-radius: 0 0 0 0;
+    }
+    .sidebar-user:hover { background: var(--bg); }
+    .sidebar-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--gold-dim);
+      border: 1.5px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: var(--gold);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sidebar-user-info { flex: 1; min-width: 0; }
+    .sidebar-user-name { font-size: 12.5px; font-weight: 600; color: var(--text-1); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .sidebar-user-email { font-size: 10.5px; color: var(--text-3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+    /* ─── Header ─────────────────────────────────────────────────────────── */
+    .header {
+      position: fixed;
+      top: 0;
+      left: var(--sidebar-w);
+      right: 0;
+      height: var(--header-h);
+      background: rgba(250,250,248,0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 14px;
+      z-index: 40;
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 380px;
+      position: relative;
+    }
+    .search-input {
+      width: 100%;
+      height: 36px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 0 14px 0 36px;
+      font-size: 13px;
+      font-family: 'Outfit', sans-serif;
+      color: var(--text-1);
+      outline: none;
+      transition: all var(--transition);
+    }
+    .search-input::placeholder { color: var(--text-3); }
+    .search-input:focus {
+      background: var(--surface);
+      border-color: var(--border-2);
+      box-shadow: 0 0 0 3px rgba(200,169,110,0.12);
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px; top: 50%;
+      transform: translateY(-50%);
+      width: 14px; height: 14px;
+      color: var(--text-3);
+      pointer-events: none;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .icon-btn {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: transparent;
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      color: var(--text-2);
+    }
+    .icon-btn:hover { background: var(--bg); border-color: var(--border-2); color: var(--text-1); }
+
+    .avatar-btn {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--gold-dim);
+      border: 1.5px solid var(--gold);
+      font-size: 12px; font-weight: 700;
+      color: var(--gold);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--transition);
+      overflow: hidden;
+      position: relative;
+    }
+    .avatar-btn:hover { box-shadow: 0 0 0 3px var(--gold-dim); }
+    .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* User dropdown */
+    .user-menu { position: relative; }
+    .user-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      min-width: 200px;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      pointer-events: none;
+      transition: all 0.18s cubic-bezier(0.4,0,0.2,1);
+      z-index: 100;
+    }
+    .user-dropdown.open {
+      opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
+    }
+    .dropdown-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dropdown-name { font-size: 13px; font-weight: 600; color: var(--text-1); }
+    .dropdown-email { font-size: 11px; color: var(--text-3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dropdown-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 14px; font-size: 13px; color: var(--text-2);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .dropdown-item:hover { background: var(--bg); color: var(--text-1); }
+    .dropdown-item.danger { color: #dc2626; }
+    .dropdown-item.danger:hover { background: #fef2f2; }
+
+    /* ─── Mobile menu btn ───────────────────────────────────────────────── */
+    .mobile-menu-btn {
+      display: none;
+      width: 36px; height: 36px; border-radius: var(--radius-sm);
+      background: transparent; border: 1px solid var(--border);
+      align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text-2);
+      transition: all var(--transition);
+    }
+    .mobile-menu-btn:hover { background: var(--bg); }
+    .sidebar-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 49;
+      backdrop-filter: blur(2px);
+    }
+
+    /* ─── Category Bar ───────────────────────────────────────────────────── */
+    .cat-bar {
+      position: fixed;
+      top: var(--header-h);
+      left: var(--sidebar-w);
+      right: 0;
+      height: var(--catbar-h);
+      background: rgba(250,250,248,0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      z-index: 39;
+      display: flex;
+      align-items: center;
+    }
+    .cat-bar::-webkit-scrollbar { display: none; }
+    .cat-inner {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 20px;
+      height: 100%;
+      white-space: nowrap;
+    }
+
+    .pill {
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-2);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+    .pill:hover { background: var(--surface); border-color: var(--border); color: var(--text-1); }
+    .pill.active {
+      background: var(--text-1);
+      color: var(--surface);
+      border-color: var(--text-1);
+      font-weight: 600;
+    }
+
+    /* ─── Main content area ──────────────────────────────────────────────── */
+    .main {
+      margin-left: var(--sidebar-w);
+      padding-top: calc(var(--header-h) + var(--catbar-h) + 20px);
+      padding-bottom: 60px;
+    }
+
+    /* ─── Hero section ───────────────────────────────────────────────────── */
+    .hero {
+      padding: 32px 24px 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 0;
+    }
+    .hero-inner {
+      max-width: 720px;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .hero-eyebrow-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(30px, 3.5vw, 44px);
+      font-weight: 700;
+      color: var(--text-1);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .hero-title em { font-style: italic; color: var(--gold); }
+    .hero-sub {
+      font-size: 13.5px;
+      color: var(--text-3);
+      font-weight: 400;
+      line-height: 1.5;
+    }
+
+    /* ─── Feed / Masonry Grid ────────────────────────────────────────────── */
+    .feed-wrap {
+      padding: 20px 20px 0;
+    }
+
+    .masonry {
+      columns: 4;
+      column-gap: 12px;
+    }
+    @media(max-width:1300px) { .masonry { columns: 3; } }
+    @media(max-width:900px)  { .masonry { columns: 2; } }
+
+    /* ─── Card ───────────────────────────────────────────────────────────── */
+    .card {
+      break-inside: avoid;
+      margin-bottom: 12px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      position: relative;
+      transition: transform var(--transition), box-shadow var(--transition);
+      animation: cardIn 0.4s ease both;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+      z-index: 2;
+    }
+    .card:hover .card-actions { opacity: 1; transform: translateY(0); }
+    .card:hover .card-footer-inner { opacity: 1; }
+
+    /* Card image/body */
+    .card-visual {
+      position: relative;
+      overflow: hidden;
+    }
+    .card-bg-img {
+      width: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    .card-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(0,0,0,0.08) 0%,
+        rgba(0,0,0,0.38) 50%,
+        rgba(0,0,0,0.68) 100%
+      );
+    }
+    .card-content {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px 16px 14px;
+    }
+    .card-quotemark {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 56px;
+      line-height: 0.5;
+      color: rgba(255,255,255,0.18);
+      display: block;
+      margin-bottom: 8px;
+      font-style: italic;
+    }
+    .card-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 15px;
+      line-height: 1.65;
+      color: #ffffff;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.5);
+      font-weight: 400;
+    }
+    .card-text.rtl {
+      direction: rtl;
+      text-align: right;
+      font-family: 'Outfit', sans-serif;
+      font-size: 13.5px;
+    }
+    .card-author {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 8px;
+    }
+    .card-divider {
+      width: 24px; height: 1.5px;
+      background: var(--gold);
+      margin-top: 6px;
+      border-radius: 1px;
+    }
+
+    /* Card without image (color bg) */
+    .card-plain .card-visual {
+      padding: 24px 20px 20px;
+    }
+    .card-plain .card-quotemark { color: rgba(0,0,0,0.06); }
+    .card-plain .card-text { color: var(--text-1); text-shadow: none; }
+    .card-plain .card-author { color: var(--gold); }
+    .card-plain .card-overlay { display: none; }
+    .card-plain .card-content { position: relative; padding: 0; inset: auto; }
+
+    /* Hover action buttons */
+    .card-actions {
+      position: absolute;
+      top: 10px; right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: all var(--transition);
+      z-index: 10;
+    }
+    .act-btn {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(8px);
+      border: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .act-btn:hover { background: #fff; transform: scale(1.1); }
+    .act-btn.saved { background: var(--gold); }
+    .act-btn.saved svg { color: #fff; }
+
+    /* Card footer */
+    .card-footer {
+      padding: 8px 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+    }
+    .card-footer-inner { transition: opacity var(--transition); }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .card-photo-credit {
+      font-size: 9.5px;
+      color: var(--text-3);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .card-photo-credit:hover { color: var(--text-2); }
+
+    /* ─── Skeleton Cards ─────────────────────────────────────────────────── */
+    .skeleton-card {
+      break-inside: avoid;
+      margin-bottom: 12px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #f0f0ee 25%, #fafafa 50%, #f0f0ee 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.6s infinite;
+      border-radius: 4px;
+    }
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to   { background-position: -200% 0; }
+    }
+
+    /* ─── Load More / Infinite ───────────────────────────────────────────── */
+    .load-area {
+      text-align: center;
+      padding: 32px 20px 20px;
+    }
+    .load-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Outfit', sans-serif;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .load-btn:hover {
+      background: var(--text-1);
+      border-color: var(--text-1);
+      color: #fff;
+    }
+    .load-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .load-btn .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Lightbox Modal ─────────────────────────────────────────────────── */
+    .lightbox {
+      position: fixed; inset: 0;
+      background: rgba(10,10,10,0.88);
+      backdrop-filter: blur(16px);
+      z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .lightbox.open { opacity: 1; pointer-events: auto; }
+    .lightbox-card {
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      max-width: 420px;
+      width: 100%;
+      overflow: hidden;
+      transform: scale(0.94) translateY(10px);
+      transition: transform 0.28s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: var(--shadow-lg);
+    }
+    .lightbox.open .lightbox-card {
+      transform: scale(1) translateY(0);
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 16px; right: 16px;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      transition: background 0.15s;
+    }
+    .lightbox-close:hover { background: rgba(255,255,255,0.2); }
+    .lightbox-visual { position: relative; }
+    .lightbox-img {
+      width: 100%; display: block;
+      max-height: 400px; object-fit: cover;
+    }
+    .lightbox-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, transparent 30%, rgba(0,0,0,0.7) 100%);
+    }
+    .lightbox-body { padding: 20px; }
+    .lightbox-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--text-1);
+      margin-bottom: 10px;
+    }
+    .lightbox-quote.rtl { direction: rtl; text-align: right; font-family: 'Outfit', sans-serif; font-size: 15px; }
+    .lightbox-author { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); margin-bottom: 16px; }
+    .lightbox-actions {
+      display: flex; gap: 8px;
+    }
+    .lb-btn {
+      flex: 1; padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12.5px; font-weight: 600;
+      color: var(--text-2);
+      cursor: pointer; font-family: 'Outfit', sans-serif;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.15s;
+    }
+    .lb-btn:hover { background: var(--text-1); color: #fff; border-color: var(--text-1); }
+    .lb-btn.primary { background: var(--text-1); color: #fff; border-color: var(--text-1); }
+    .lb-btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+
+    /* ─── Saved Panel ────────────────────────────────────────────────────── */
+    .saved-panel {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      left: var(--sidebar-w);
+      background: var(--bg);
+      z-index: 45;
+      overflow-y: auto;
+      padding-bottom: 40px;
+      transform: translateX(100%);
+      transition: transform 0.38s cubic-bezier(0.4,0,0.2,1);
+    }
+    .saved-panel.open { transform: translateX(0); }
+    .saved-header {
+      position: sticky; top: 0;
+      background: rgba(250,250,248,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      z-index: 1;
+    }
+    .saved-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px; font-weight: 700;
+      color: var(--text-1);
+    }
+    .saved-grid {
+      columns: 4;
+      column-gap: 12px;
+      padding: 20px;
+    }
+    @media(max-width:1300px) { .saved-grid { columns: 3; } }
+    @media(max-width:900px)  { .saved-grid { columns: 2; } }
+    @media(max-width:500px)  { .saved-grid { columns: 1; } }
+
+    .saved-img-card {
+      break-inside: avoid;
+      margin-bottom: 12px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      position: relative;
+      animation: cardIn 0.3s ease both;
+    }
+    .saved-img-card img {
+      width: 100%; display: block;
+      border-radius: var(--radius-lg);
+    }
+    .unsave-btn {
+      position: absolute; top: 8px; right: 8px;
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(6px);
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; opacity: 0;
+      transition: all 0.15s;
+    }
+    .saved-img-card:hover .unsave-btn { opacity: 1; }
+    .unsave-btn:hover { background: rgba(220,38,38,0.8); }
+
+    .saved-share-btn {
+      position: absolute; top: 8px; right: 38px;
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(6px);
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-1); opacity: 0;
+      transition: all 0.15s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      z-index: 2;
+    }
+    .saved-img-card:hover .saved-share-btn { opacity: 1; }
+    .saved-share-btn:hover { background: #fff; transform: scale(1.1); }
+
+    /* ─── Empty / Loading States ─────────────────────────────────────────── */
+    .empty-state {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 80px 20px;
+      text-align: center;
+    }
+    .empty-icon {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px;
+      color: var(--text-3);
+    }
+    .empty-title { font-size: 15px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+    .empty-sub { font-size: 13px; color: var(--text-3); }
+
+    /* ─── Toast notifications ────────────────────────────────────────────── */
+    .toast-container {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--text-1);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: flex; align-items: center; gap: 7px;
+      box-shadow: var(--shadow-lg);
+      pointer-events: none;
+      animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    .toast.exiting {
+      animation: toastOut 0.25s ease forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastOut {
+      to { opacity: 0; transform: translateY(4px) scale(0.97); }
+    }
+
+    /* ─── Tag color map ──────────────────────────────────────────────────── */
+    .tag-islamic { background: #f0fdf4; color: #166534; }
+    .tag-morning { background: #fffbeb; color: #92400e; }
+    .tag-motivational { background: #eff6ff; color: #1e40af; }
+    .tag-urdu { background: #fdf2f8; color: #86198f; }
+    .tag-wisdom { background: #f5f3ff; color: #5b21b6; }
+    .tag-nature { background: #f0fdf4; color: #065f46; }
+    .tag-friendship { background: #fef3c7; color: #92400e; }
+    .tag-all { background: var(--gold-dim); color: #78350f; }
+
+    /* ─── Responsive ────────────────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      :root { --sidebar-w: 0px; }
+
+      .sidebar {
+        transform: translateX(-100%);
+        width: 260px;
+        z-index: 60;
+      }
+      .sidebar.mobile-open {
+        transform: translateX(0);
+        box-shadow: var(--shadow-lg);
+      }
+      .sidebar-overlay { display: block; }
+      .mobile-menu-btn { display: flex; }
+      .header { left: 0; padding: 0 12px; }
+      .cat-bar { left: 0; }
+      .main { margin-left: 0; }
+      .hero { padding: 20px 16px; }
+      .feed-wrap { padding: 16px 12px 0; }
+      .masonry { columns: 2; column-gap: 8px; }
+      .cat-inner { padding: 0 12px; }
+      .saved-grid { columns: 2; }
+      .load-area { padding: 24px 16px 20px; }
+    }
+    @media (max-width: 420px) {
+      .masonry { columns: 1; }
+      .saved-grid { columns: 1; }
+    }
+
+    .main.no-catbar {
+      padding-top: calc(var(--header-h) + 20px);
+    }
+    .explore-section {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - var(--header-h) - 80px);
+      padding: 40px 20px;
+    }
+    .explore-content {
+      max-width: 480px;
+      text-align: center;
+      animation: cardIn 0.5s ease both;
+    }
+    .explore-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--gold-dim);
+      color: var(--gold);
+      border-radius: 99px;
+      margin-bottom: 20px;
+    }
+    .explore-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(24px, 2.5vw, 36px);
+      font-weight: 700;
+      color: var(--text-1);
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    .explore-subtitle {
+      font-size: 13.5px;
+      color: var(--text-2);
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+    .explore-illustration {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .explore-circle {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--gold-dim);
+      animation: pulse-ring 2s infinite ease-in-out;
+    }
+    .explore-icon {
+      width: 32px;
+      height: 32px;
+      color: var(--gold);
+      position: relative;
+      z-index: 2;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.9); opacity: 0.6; }
+      50% { transform: scale(1.15); opacity: 0.2; }
+      100% { transform: scale(0.9); opacity: 0.6; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── Sidebar overlay (mobile) ─────────────────────────────────────────── -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+<!-- ─── Sidebar Navigation ───────────────────────────────────────────────── -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-text">InfinitPic</div>
+    <div class="sidebar-logo-sub">Visual Discovery</div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-item active" id="sidebarHome" onclick="goHome()">
+      <svg class="icon" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 0 0-1.414 0l-7 7A1 1 0 0 0 3 11h1v6a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-4h2v4a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6h1a1 1 0 0 0 .707-1.707l-7-7z"/></svg>
+      Home
+    </div>
+    <div class="sidebar-item" id="sidebarExplore" onclick="goExplore()">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Explore
+    </div>
+    <div class="sidebar-item" id="sidebarSaved" onclick="showSavedPanel()">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      Saved
+    </div>
+  </div>
+
+
+  <div class="sidebar-user" onclick="window.location.href='profile.html'" id="sidebarUser">
+    <div class="sidebar-avatar" id="sidebarAvatarWrap">
+      <span id="sidebarAvatarText">?</span>
+    </div>
+    <div class="sidebar-user-info">
+      <div class="sidebar-user-name" id="sidebarUserName">Loading…</div>
+      <div class="sidebar-user-email" id="sidebarUserEmail"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- ─── Header ───────────────────────────────────────────────────────────── -->
+<header class="header">
+  <button class="mobile-menu-btn" onclick="openMobileSidebar()">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+
+  <div class="search-wrap">
+    <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="searchInput" class="search-input" placeholder="Search quotes, authors…">
+  </div>
+
+  <div class="header-actions">
+    <div class="user-menu">
+      <button class="avatar-btn" id="avatarBtn" onclick="toggleUserMenu()">?</button>
+      <div class="user-dropdown" id="userDropdown">
+        <div class="dropdown-header">
+          <div class="dropdown-name" id="dropName">Loading…</div>
+          <div class="dropdown-email" id="dropEmail"></div>
+        </div>
+        <div class="dropdown-item" onclick="window.location.href='profile.html'">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          View Profile
+        </div>
+        <div class="dropdown-item" onclick="showSavedPanel()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          Saved Collection
+        </div>
+        <div class="dropdown-item danger" onclick="logout()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign Out
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ─── Category Bar ──────────────────────────────────────────────────────── -->
+<div class="cat-bar" id="catBar">
+  <div class="cat-inner" id="catRow"></div>
+</div>
+
+<!-- ─── Main ──────────────────────────────────────────────────────────────── -->
+<main class="main">
+  <!-- Hero -->
+  <div class="hero" id="heroSection">
+    <div class="hero-inner">
+      <div class="hero-eyebrow">
+        <span class="hero-eyebrow-dot"></span>
+        AI-Powered Visual Feed
+      </div>
+      <h1 class="hero-title">
+        Discover beautiful<br>
+        <em>quotes & wisdom</em>
+      </h1>
+      <p class="hero-sub">
+        Curated AI-generated quote cards for Social Media, WhatsApp, and Wallpapers.
+        Save, share, and inspire.
+      </p>
+    </div>
+  </div>
+
+  <!-- Feed -->
+  <div class="feed-wrap" id="feedWrap">
+    <div class="masonry" id="feed"></div>
+  </div>
+
+  <!-- Load More -->
+  <div class="load-area" id="loadArea">
+    <button class="load-btn" id="loadBtn" onclick="loadMore()">
+      Load more
+    </button>
+  </div>
+
+  <!-- Explore Section (Under Development) -->
+  <div class="explore-section" id="exploreSection" style="display: none;">
+    <div class="explore-content">
+      <div class="explore-badge">Explore Module</div>
+      <h2 class="explore-title">Curated collections & trending designs are on the way</h2>
+      <p class="explore-subtitle">We are building an immersive discovery feed to help you find the absolute best quote designs. Check back soon for updates!</p>
+      <div class="explore-illustration">
+        <div class="explore-circle"></div>
+        <svg class="explore-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 21l8.982-11.795H13.68l.817-5.096L5.518 15.904h4.295z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ─── Saved Panel ────────────────────────────────────────────────────────── -->
+<div class="saved-panel" id="savedPanel">
+  <div class="saved-header">
+    <span class="saved-title">Saved Collection</span>
+    <button class="icon-btn" onclick="closeSavedPanel()" style="border:none; width:32px; height:32px;">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div id="savedLoading" class="empty-state">
+    <div style="width:32px;height:32px;border:2.5px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite"></div>
+  </div>
+  <div id="savedEmpty" class="empty-state" style="display:none">
+    <div class="empty-icon">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+    </div>
+    <div class="empty-title">Nothing saved yet</div>
+    <div class="empty-sub">Tap the bookmark on any card to save it</div>
+  </div>
+  <div class="saved-grid" id="savedGrid"></div>
+</div>
+
+<!-- ─── Lightbox ─────────────────────────────────────────────────────────── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <div class="lightbox-card" id="lightboxCard">
+    <div class="lightbox-visual" id="lbVisual"></div>
+    <div class="lightbox-body">
+      <p class="lightbox-quote" id="lbQuote"></p>
+      <p class="lightbox-author" id="lbAuthor"></p>
+      <div class="lightbox-actions">
+        <button class="lb-btn" id="lbSaveBtn" onclick="lbSave()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          Save
+        </button>
+        <button class="lb-btn primary" onclick="lbShare()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          Share / Download
+        </button>
+      </div>
+    </div>
+  </div>
+  <button class="lightbox-close" onclick="closeLightboxDirect()">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+
+<!-- ─── Toast Container ───────────────────────────────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ─── Scripts ──────────────────────────────────────────────────────────── -->
+<script type="module">
+  import { auth } from './firebase.js';
+  import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  // ─── Auth guard ──────────────────────────────────────────────────────────
+  let currentUser = null;
+
+  onAuthStateChanged(auth, (user) => {
+    // TEMP: Disabled auth guard to test image loading
+    // if (!user) {
+    //   window.location.href = 'login.html';
+    //   return;
+    // }
+    currentUser = user;
+    window._currentUser = user;
+
+    // If no user, show as guest
+    if (!user) {
+      const avatarBtn = document.getElementById('avatarBtn');
+      avatarBtn.textContent = '?';
+      document.getElementById('dropName').textContent = 'Guest User';
+      document.getElementById('dropEmail').textContent = '(Not logged in)';
+      document.getElementById('sidebarAvatarText').textContent = '?';
+      document.getElementById('sidebarUserName').textContent = 'Guest User';
+      document.getElementById('sidebarUserEmail').textContent = '(Not logged in)';
+      return;
+    }
+
+    const name = user.displayName || user.email?.split('@')[0] || 'User';
+    const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2) || '?';
+
+    // Header avatar
+    const avatarBtn = document.getElementById('avatarBtn');
+    if (user.photoURL) {
+      avatarBtn.innerHTML = `<img src="${user.photoURL}" alt="${name}">`;
+    } else {
+      avatarBtn.textContent = initials;
+    }
+    document.getElementById('dropName').textContent = name;
+    document.getElementById('dropEmail').textContent = user.email;
+
+    // Sidebar
+    document.getElementById('sidebarAvatarText').textContent = initials;
+    document.getElementById('sidebarUserName').textContent = name;
+    document.getElementById('sidebarUserEmail').textContent = user.email;
+    if (user.photoURL) {
+      document.getElementById('sidebarAvatarWrap').innerHTML = `<img src="${user.photoURL}" alt="${name}">`;
+    }
+  });
+
+  window.logout = async function() {
+    await signOut(auth);
+    window.location.href = 'login.html';
+  };
+</script>
+
+<script>
+  // ─── State ────────────────────────────────────────────────────────────────
+  const CATS = [
+    { id: 'all', label: 'All' },
+    { id: 'islamic', label: 'Islamic' },
+    { id: 'morning', label: 'Morning' },
+    { id: 'motivational', label: 'Motivational' },
+    { id: 'urdu', label: 'Urdu Poetry' },
+    { id: 'wisdom', label: 'Wisdom' },
+    { id: 'nature', label: 'Nature' },
+    { id: 'friendship', label: 'Friendship' },
+  ];
+
+  const bgColors = {
+    'islamic':     '#f0fdf4',
+    'morning':     '#fffbeb',
+    'motivational':'#eff6ff',
+    'urdu':        '#fdf2f8',
+    'wisdom':      '#f5f3ff',
+    'nature':      '#f0fdf4',
+    'friendship':  '#fef9ec',
+    'all':         '#fafaf8'
+  };
+
+  const categoryPrompts = {
+    'all':          'Generate one inspiring quote about life or happiness. Reply with only the quote text, nothing else.',
+    'islamic':      'Generate one Islamic quote or hadith-inspired wisdom in English or Urdu. Reply with only the quote text, nothing else.',
+    'morning':      'Generate one motivational morning quote to start the day positively. Reply with only the quote text, nothing else.',
+    'motivational': 'Generate one motivational quote about success or overcoming challenges. Reply with only the quote text, nothing else.',
+    'urdu':         'Generate one meaningful Urdu quote about life or love. Reply with only the Urdu text, nothing else.',
+    'wisdom':       'Generate one wisdom quote about patience or personal growth. Reply with only the quote text, nothing else.',
+    'nature':       'Generate one beautiful quote about nature or the environment. Reply with only the quote text, nothing else.',
+    'friendship':   'Generate one meaningful quote about friendship or companionship. Reply with only the quote text, nothing else.'
+  };
+
+  const fallbackQuotes = {
+    'islamic':     [
+      { quote: 'Indeed, with hardship comes ease.', author: 'Surah Al-Sharh 94:5' },
+      { quote: 'اللہ پر بھروسہ رکھو، وہ بہترین منصوبہ ساز ہے۔', author: null },
+      { quote: 'Verily, in the remembrance of Allah do hearts find rest.', author: 'Quran 13:28' }
+    ],
+    'morning':     [
+      { quote: 'Every sunrise is a new invitation to live your best life.', author: null },
+      { quote: 'This morning, wake up with a grateful heart and watch the world transform.', author: null }
+    ],
+    'motivational':[
+      { quote: 'The only way to do great work is to love what you do.', author: 'Steve Jobs' },
+      { quote: 'Go where there is no path and leave a trail.', author: 'Ralph Waldo Emerson' },
+      { quote: 'It always seems impossible until it is done.', author: 'Nelson Mandela' }
+    ],
+    'urdu':        [
+      { quote: 'خودی کو کر بلند اتنا کہ ہر تقدیر سے پہلے خدا بندے سے خود پوچھے بتا تیری رضا کیا ہے', author: 'Allama Iqbal' },
+      { quote: 'زندگی کچھ اور ہے، زندگی محبت ہے۔', author: null }
+    ],
+    'wisdom':      [
+      { quote: 'Patience is the key to joy; haste is the key to sorrow.', author: 'Rumi' },
+      { quote: 'The quieter you become, the more you are able to hear.', author: 'Ram Dass' },
+      { quote: 'Silence is a source of great strength.', author: 'Lao Tzu' }
+    ],
+    'nature':      [
+      { quote: 'The best time to plant a tree was 20 years ago. The second best time is now.', author: 'Chinese Proverb' },
+      { quote: 'In every walk with nature, one receives far more than he seeks.', author: 'John Muir' }
+    ],
+    'friendship':  [
+      { quote: 'A friend who understands your tears is much more valuable than one who only knows your smiles.', author: null },
+      { quote: 'Good friends are like stars — you do not always see them, but you know they are always there.', author: null }
+    ],
+    'all':         [
+      { quote: 'In the middle of every difficulty lies opportunity.', author: 'Albert Einstein' },
+      { quote: 'Life is what happens when you are busy making other plans.', author: 'John Lennon' }
+    ]
+  };
+
+  // ─── App state ────────────────────────────────────────────────────────────
+  const CARDS = [];
+  const savedCardMap = new Map();   // cardId → cloudinaryPublicId
+  let activeCat  = 'all';
+  let shown      = 0;
+  const PAGE     = 8;
+  let lbCard     = null;
+
+  // ─── Toast ────────────────────────────────────────────────────────────────
+  function showToast(html, duration = 3000) {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = html;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('exiting');
+      setTimeout(() => el.remove(), 300);
+    }, duration);
+  }
+
+  // ─── User menu ────────────────────────────────────────────────────────────
+  window.toggleUserMenu = function() {
+    document.getElementById('userDropdown').classList.toggle('open');
+  };
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.user-menu')) {
+      document.getElementById('userDropdown').classList.remove('open');
+    }
+  });
+
+  // ─── Mobile sidebar ───────────────────────────────────────────────────────
+  window.openMobileSidebar = function() {
+    document.getElementById('sidebar').classList.add('mobile-open');
+    document.getElementById('sidebarOverlay').style.opacity = '1';
+    document.getElementById('sidebarOverlay').style.pointerEvents = 'auto';
+  };
+  window.closeMobileSidebar = function() {
+    document.getElementById('sidebar').classList.remove('mobile-open');
+    document.getElementById('sidebarOverlay').style.opacity = '0';
+    document.getElementById('sidebarOverlay').style.pointerEvents = 'none';
+  };
+
+  // ─── Render categories ────────────────────────────────────────────────────
+  function renderCats() {
+    document.getElementById('catRow').innerHTML = CATS.map(c =>
+      `<button class="pill${c.id === activeCat ? ' active' : ''}" onclick="filterCat('${c.id}')">${c.label}</button>`
+    ).join('');
+  }
+
+  // ─── Filter by category ───────────────────────────────────────────────────
+  window.filterCat = function(id) {
+    activeCat = id; shown = 0;
+    renderCats();
+    document.getElementById('feed').innerHTML = '';
+    loadMore();
+    closeMobileSidebar();
+  };
+
+  // ─── Navigation ───────────────────────────────────────────────────────────
+  window.goHome = function() {
+    activeCat = 'all'; shown = 0;
+    renderCats();
+    document.getElementById('feed').innerHTML = '';
+    loadMore();
+    closeMobileSidebar();
+  };
+  window.goExplore = function() { window.location.href = 'index.html'; };
+
+  // ─── Card HTML ────────────────────────────────────────────────────────────
+  function cardHTML(c) {
+    const lines = c.quote.replace(/\n/g, '<br>');
+    const tagClass = `tag-${c.cat}`;
+    const isSaved  = savedCardMap.has(c.id);
+
+    if (c.imageUrl) {
+      return `
+      <div class="card" onclick="openLightbox(${c.id})">
+        <div class="card-actions" onclick="event.stopPropagation()">
+          <button class="act-btn${isSaved ? ' saved' : ''}" title="${isSaved ? 'Unsave' : 'Save'}" onclick="saveCard(${c.id},event)" id="save-btn-${c.id}">
+            <svg width="13" height="13" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button class="act-btn" title="Share" onclick="shareCard(${c.id},event)">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          </button>
+        </div>
+        <div class="card-visual" style="min-height:${c.h}px">
+          <img class="card-bg-img" src="${c.imageUrl}" alt="" loading="lazy" style="min-height:${c.h}px; object-fit:cover">
+          <div class="card-overlay"></div>
+          <div class="card-content">
+            <span class="card-quotemark">"</span>
+            <p class="card-text${c.rtl ? ' rtl' : ''}">${lines}</p>
+            <div class="mt-auto">
+              ${c.author ? `<p class="card-author">${c.author}</p>` : ''}
+              <div class="card-divider"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="card-tag ${tagClass}">${c.cat}</span>
+          ${c.photographerName ? `<a class="card-photo-credit" href="${c.photographerUrl}" target="_blank" onclick="event.stopPropagation()">📷 ${c.photographerName}</a>` : ''}
+        </div>
+      </div>`;
+    }
+
+    // Plain color card
+    return `
+    <div class="card card-plain" onclick="openLightbox(${c.id})">
+      <div class="card-actions" onclick="event.stopPropagation()">
+        <button class="act-btn${isSaved ? ' saved' : ''}" title="${isSaved ? 'Unsave' : 'Save'}" onclick="saveCard(${c.id},event)" id="save-btn-${c.id}">
+          <svg width="13" height="13" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button class="act-btn" title="Share" onclick="shareCard(${c.id},event)">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        </button>
+      </div>
+      <div class="card-visual" style="background:${c.bg}; min-height:${c.h}px; padding:24px 20px 20px">
+        <span class="card-quotemark" style="color:rgba(0,0,0,0.06)">"</span>
+        <p class="card-text${c.rtl ? ' rtl' : ''}" style="color:var(--text-1);text-shadow:none">${lines}</p>
+        ${c.author ? `<p class="card-author">${c.author}</p>` : ''}
+        <div class="card-divider" style="margin-top:8px"></div>
+      </div>
+      <div class="card-footer">
+        <span class="card-tag ${tagClass}">${c.cat}</span>
+      </div>
+    </div>`;
+  }
+
+  // ─── Skeleton HTML ────────────────────────────────────────────────────────
+  function skeletonCard(h = 220) {
+    return `
+    <div class="skeleton-card" style="margin-bottom:12px">
+      <div class="skeleton" style="height:${h}px; border-radius:var(--radius-lg) var(--radius-lg) 0 0"></div>
+      <div style="padding:10px 14px 12px; border-top:1px solid var(--border)">
+        <div class="skeleton" style="height:10px; width:60px; border-radius:4px"></div>
+      </div>
+    </div>`;
+  }
+
+  // ─── Show skeletons ───────────────────────────────────────────────────────
+  function showSkeletons(count = 8) {
+    const feed = document.getElementById('feed');
+    const heights = [180, 220, 250, 200, 190, 240, 210, 230];
+    for (let i = 0; i < count; i++) {
+      const div = document.createElement('div');
+      div.innerHTML = skeletonCard(heights[i % heights.length]);
+      div.className = 'skeleton-wrapper';
+      feed.appendChild(div.firstElementChild);
+    }
+  }
+
+  // ─── Load more ────────────────────────────────────────────────────────────
+  window.loadMore = function() {
+    const list  = activeCat === 'all' ? CARDS : CARDS.filter(c => c.cat === activeCat);
+    const slice = list.slice(shown, shown + PAGE);
+
+    if (!slice.length) {
+      // Need to generate more
+      const btn = document.getElementById('loadBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Generating…`;
+
+      const targetCat = activeCat === 'all' ? 'all' : activeCat;
+      generateQuotesForCategory(targetCat, 4).then(result => {
+        const { quotes: newQuotes, apiFailed } = result;
+        if (apiFailed || !newQuotes.length) {
+          btn.disabled = true;
+          btn.innerHTML = 'All caught up ✓';
+          showToast('✦ End of feed. Try a different category.');
+          return;
+        }
+        newQuotes.forEach(q => pushCard(q, targetCat));
+        btn.disabled = false;
+        btn.innerHTML = 'Load more';
+        loadMore();
+      });
+      return;
+    }
+
+    const feed = document.getElementById('feed');
+    // Remove any remaining skeletons first
+    feed.querySelectorAll('.skeleton-card').forEach(s => s.remove());
+
+    slice.forEach(c => {
+      const div = document.createElement('div');
+      div.innerHTML = cardHTML(c);
+      feed.appendChild(div.firstElementChild);
+    });
+    shown += slice.length;
+
+    const btn = document.getElementById('loadBtn');
+    btn.disabled = false;
+    btn.innerHTML = 'Load more';
+  };
+
+  // ─── Refresh feed (debounced to prevent racing Unsplash callbacks) ────────
+  let _refreshTimer = null;
+  function refreshFeed() {
+    if (_refreshTimer) clearTimeout(_refreshTimer);
+    _refreshTimer = setTimeout(_doRefreshFeed, 50);
+  }
+  function _doRefreshFeed() {
+    const feed = document.getElementById('feed');
+    feed.innerHTML = '';
+    const list = activeCat === 'all' ? CARDS : CARDS.filter(c => c.cat === activeCat);
+    const visible = list.slice(0, shown);
+    visible.forEach(c => {
+      const div = document.createElement('div');
+      div.innerHTML = cardHTML(c);
+      feed.appendChild(div.firstElementChild);
+    });
+  }
+
+  // ─── Push a card object onto CARDS ────────────────────────────────────────
+  function pushCard(q, cat) {
+    const isUrdu = cat === 'urdu' || /[\u0600-\u06FF]/.test(q.quote);
+    CARDS.push({
+      id:              CARDS.length + 1,
+      quote:           q.quote,
+      author:          q.author || null,
+      cat:             cat === 'all' ? 'wisdom' : cat,
+      bg:              bgColors[cat] || '#fafaf8',
+      imageUrl:        q.imageUrl || null,
+      photographerName:q.photographerName || null,
+      photographerUrl: q.photographerUrl  || 'https://unsplash.com',
+      rtl:             isUrdu,
+      h:               190 + Math.random() * 80
+    });
+  }
+
+  // ─── Initialize app ───────────────────────────────────────────────────────
+  async function init() {
+    renderCats();
+    const feed = document.getElementById('feed');
+
+    // Load initial fallbacks immediately
+    const cats = CATS.filter(c => c.id !== 'all');
+    cats.forEach(cat => {
+      const fb = fallbackQuotes[cat.id] || fallbackQuotes['all'];
+      fb.forEach(q => pushCard(q, cat.id));
+    });
+
+    // Show skeletons while we wait for images
+    showSkeletons(8);
+
+    // Render fallback cards
+    shown = 0;
+    loadMore();
+
+    // Background: fetch Unsplash images
+    cats.forEach(cat => {
+      const count = CARDS.filter(c => c.cat === cat.id).length;
+      if (!count) return;
+      fetch(`/api/unsplash-images?category=${cat.id}&count=${count}`)
+        .then(r => r.json())
+        .then(data => {
+          if (!data.success || !data.images?.length) return;
+          let idx = 0;
+          CARDS.forEach(card => {
+            if (card.cat === cat.id && !card.imageUrl && data.images[idx]) {
+              card.imageUrl        = data.images[idx].url;
+              card.photographerName= data.images[idx].photographer;
+              card.photographerUrl = data.images[idx].photographerUrl;
+              card.h               = 200 + Math.random() * 80;
+              idx++;
+            }
+          });
+          refreshFeed();
+        })
+        .catch(() => {});
+    });
+  }
+
+  // ─── AI Quote Generation ──────────────────────────────────────────────────
+  async function generateQuote(category) {
+    try {
+      const prompt = categoryPrompts[category] || categoryPrompts['all'];
+      const res = await fetch('/api/generate-quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, prompt })
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data.success && data.quote) {
+        return {
+          quote:           data.quote,
+          author:          data.author,
+          imageUrl:        data.imageUrl,
+          photographerName:data.photographerName,
+          photographerUrl: data.photographerUrl
+        };
+      }
+    } catch { /* ignore */ }
+    return null;
+  }
+
+  async function generateQuotesForCategory(category, count = 4) {
+    const quotes = [];
+    let apiFailed = false;
+    for (let i = 0; i < count; i++) {
+      const q = await generateQuote(category);
+      if (!q) { apiFailed = true; break; }
+      quotes.push(q);
+      await new Promise(r => setTimeout(r, 200));
+    }
+    return { quotes, apiFailed };
+  }
+
+  // ─── Save card ────────────────────────────────────────────────────────────
+  window.saveCard = async function(id, e) {
+    e.stopPropagation();
+    const card = CARDS.find(c => c.id === id);
+    const user = window._currentUser;
+    if (!card || !user) return;
+
+    if (savedCardMap.has(id)) {
+      const publicId = savedCardMap.get(id);
+      savedCardMap.delete(id);
+      refreshFeed();
+      showToast('Removed from collection');
+      fetch('/api/cloudinary/unsave', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.uid, publicId })
+      }).catch(() => {});
+      return;
+    }
+
+    showToast(`<span style="display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:4px"></span>Saving…`);
+
+    try {
+      const canvas = await buildShareImage(card);
+      const imageBase64 = canvas.toDataURL('image/jpeg', 0.9);
+      const res  = await fetch('/api/cloudinary/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.uid, imageBase64, quote: card.quote, category: card.cat })
+      });
+      const data = await res.json();
+      if (data.success) {
+        savedCardMap.set(id, data.savedImage.cloudinaryPublicId);
+        refreshFeed();
+        showToast(`✦ ${data.alreadySaved ? 'Already in collection' : 'Saved to collection!'}`);
+      } else {
+        showToast('Could not save. Try again.');
+      }
+    } catch {
+      showToast('Network error. Try again.');
+    }
+  };
+
+  // ─── Share card ───────────────────────────────────────────────────────────
+  window.shareCard = async function(id, e) {
+    if (e) e.stopPropagation();
+    const card = CARDS.find(c => c.id === id);
+    if (!card) return;
+
+    showToast('Preparing image…');
+    try {
+      const canvas = await buildShareImage(card);
+      canvas.toBlob(async blob => {
+        const file = new File([blob], 'infinitpic.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: 'InfinitPic' });
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'infinitpic-quote.jpg';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast('✦ Image downloaded!');
+      }, 'image/jpeg', 0.9);
+    } catch {
+      showToast('Could not generate image');
+    }
+  };
+
+  // ─── Lightbox ─────────────────────────────────────────────────────────────
+  window.openLightbox = function(id) {
+    const card = CARDS.find(c => c.id === id);
+    if (!card) return;
+    lbCard = card;
+
+    const visual = document.getElementById('lbVisual');
+    if (card.imageUrl) {
+      visual.innerHTML = `
+        <img class="lightbox-img" src="${card.imageUrl}" alt="">
+        <div class="lightbox-overlay"></div>`;
+    } else {
+      visual.innerHTML = '';
+      visual.style.display = 'none';
+    }
+
+    const q = document.getElementById('lbQuote');
+    q.textContent = card.quote;
+    q.className = `lightbox-quote${card.rtl ? ' rtl' : ''}`;
+
+    document.getElementById('lbAuthor').textContent = card.author || '';
+    const saveBtn = document.getElementById('lbSaveBtn');
+    const isSaved = savedCardMap.has(card.id);
+    saveBtn.innerHTML = isSaved
+      ? `<svg width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg> Saved`
+      : `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg> Save`;
+
+    document.getElementById('lightbox').classList.add('open');
+  };
+
+  window.closeLightbox = function(e) {
+    if (e.target === document.getElementById('lightbox')) {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+  };
+  window.closeLightboxDirect = function() {
+    document.getElementById('lightbox').classList.remove('open');
+  };
+
+  window.lbSave = function() {
+    if (lbCard) saveCard(lbCard.id, { stopPropagation: ()=>{} });
+  };
+  window.lbShare = function() {
+    if (lbCard) shareCard(lbCard.id, null);
+  };
+
+  // ─── Saved panel ──────────────────────────────────────────────────────────
+  window.showSavedPanel = async function() {
+    const user = window._currentUser;
+    if (!user) return;
+
+    const panel    = document.getElementById('savedPanel');
+    const loading  = document.getElementById('savedLoading');
+    const empty    = document.getElementById('savedEmpty');
+    const grid     = document.getElementById('savedGrid');
+
+    panel.classList.add('open');
+    grid.innerHTML = '';
+    empty.style.display = 'none';
+    loading.style.display = 'flex';
+
+    try {
+      const res  = await fetch(`/api/cloudinary/saved/${user.uid}`);
+      const data = await res.json();
+      loading.style.display = 'none';
+
+      if (!data.success || !data.images?.length) {
+        empty.style.display = 'flex';
+        return;
+      }
+
+      data.images.forEach(img => {
+        const div = document.createElement('div');
+        div.className = 'saved-img-card';
+        div.setAttribute('data-pub', img.cloudinaryPublicId);
+        div.innerHTML = `
+          <img src="${img.cloudinaryUrl}" alt="" loading="lazy">
+          <button class="unsave-btn" onclick="unsaveFromPanel('${img.cloudinaryPublicId}',this)">
+            <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>`;
+        grid.appendChild(div);
+      });
+    } catch {
+      loading.style.display = 'none';
+      empty.style.display = 'flex';
+    }
+  };
+
+  window.closeSavedPanel = function() {
+    document.getElementById('savedPanel').classList.remove('open');
+  };
+
+  window.unsaveFromPanel = async function(publicId, btn) {
+    const user = window._currentUser;
+    if (!user) return;
+
+    const card = btn.closest('[data-pub]');
+    if (card) {
+      card.style.transition = 'opacity .3s, transform .3s';
+      card.style.opacity = '0';
+      card.style.transform = 'scale(0.88)';
+      setTimeout(() => card.remove(), 300);
+    }
+
+    for (const [cid, pid] of savedCardMap.entries()) {
+      if (pid === publicId) { savedCardMap.delete(cid); break; }
+    }
+    refreshFeed();
+    showToast('Removed from collection');
+
+    setTimeout(() => {
+      if (!document.getElementById('savedGrid').children.length) {
+        document.getElementById('savedEmpty').style.display = 'flex';
+      }
+    }, 350);
+
+    fetch('/api/cloudinary/unsave', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: user.uid, publicId })
+    }).catch(() => {});
+  };
+
+  // ─── Canvas share image builder ───────────────────────────────────────────
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    const words = text.split(' ');
+    let line = '', lines = [];
+    for (const word of words) {
+      const test = line + word + ' ';
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line.trim());
+        line = word + ' ';
+      } else {
+        line = test;
+      }
+    }
+    lines.push(line.trim());
+    const totalH = lines.length * lineHeight;
+    let cy = y - totalH / 2 + lineHeight / 2;
+    lines.forEach(l => { ctx.fillText(l, x, cy); cy += lineHeight; });
+    return lines.length;
+  }
+
+  async function buildShareImage(card) {
+    const W = 800, H = 1000;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    if (card.imageUrl) {
+      await new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const s = Math.max(W / img.width, H / img.height);
+          ctx.drawImage(img, (W - img.width*s)/2, (H - img.height*s)/2, img.width*s, img.height*s);
+          resolve();
+        };
+        img.onerror = () => {
+          ctx.fillStyle = card.bg || '#1a1a1a';
+          ctx.fillRect(0, 0, W, H);
+          resolve();
+        };
+        img.src = card.imageUrl;
+      });
+    } else {
+      ctx.fillStyle = card.bg || '#fafaf8';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Gradient overlay
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0,   'rgba(0,0,0,0.20)');
+    grad.addColorStop(0.4, 'rgba(0,0,0,0.45)');
+    grad.addColorStop(1,   'rgba(0,0,0,0.68)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Quote text
+    const padding = 80;
+    const maxW = W - padding * 2;
+    const qLen = card.quote.length;
+    const fontSize = qLen > 200 ? 36 : qLen > 120 ? 44 : 54;
+    const fontFam = card.rtl ? '"DM Sans", Arial, sans-serif' : '"Cormorant Garamond", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `italic ${fontSize}px ${fontFam}`;
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 20;
+    wrapText(ctx, card.quote, W/2, H/2, maxW, fontSize * 1.6);
+
+    // Divider
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#c8a96e';
+    ctx.fillRect(W/2 - 28, H/2 + 160, 56, 2);
+
+    // Author
+    if (card.author) {
+      ctx.font = `600 20px "Outfit", Arial, sans-serif`;
+      ctx.fillStyle = 'rgba(200,169,110,0.9)';
+      ctx.textAlign = 'center';
+      ctx.fillText(`— ${card.author}`, W/2, H/2 + 185);
+    }
+
+    // Watermark
+    ctx.font = `500 24px "Outfit", Arial, sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.textAlign = 'center';
+    ctx.fillText('InfinitPic', W/2, H - 50);
+
+    if (card.photographerName) {
+      ctx.font = `400 16px "Outfit", Arial, sans-serif`;
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.textAlign = 'right';
+      ctx.fillText(`Photo: ${card.photographerName} / Unsplash`, W - 28, H - 26);
+    }
+    return canvas;
+  }
+
+  // ─── Search ───────────────────────────────────────────────────────────────
+  document.getElementById('searchInput').addEventListener('input', function() {
+    const q = this.value.toLowerCase().trim();
+    if (!q) { shown = 0; refreshFeed(); shown = Math.min(CARDS.length, PAGE); return; }
+    const feed = document.getElementById('feed');
+    feed.innerHTML = '';
+    const matches = CARDS.filter(c =>
+      c.quote.toLowerCase().includes(q) ||
+      (c.author || '').toLowerCase().includes(q) ||
+      c.cat.toLowerCase().includes(q)
+    );
+    matches.forEach(c => {
+      const div = document.createElement('div');
+      div.innerHTML = cardHTML(c);
+      feed.appendChild(div.firstElementChild);
+    });
+  });
+
+  // ─── Start ────────────────────────────────────────────────────────────────
+  let _initCalled = false;
+  function safeInit() {
+    if (_initCalled) return;
+    _initCalled = true;
+    init();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', safeInit);
+  } else {
+    safeInit();
+  }
+</script>
+</body>
+</html>
